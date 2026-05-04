@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英文單字卡 - 學習英文</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a href="admin.html" class="admin-link">⚙️ 管理</a>
+  
+  <div class="container">
+    <div class="header">
+      <h1>📚 英文單字卡</h1>
+      <p>點擊卡片翻轉，查看中文解釋</p>
+    </div>
+
+    <!-- 翻頁卡片 -->
+    <div class="card-container">
+      <div class="card">
+        <div class="card-front">Adapt</div>
+        <div class="card-back">
+          <div class="chinese">適應</div>
+          <div class="part-of-speech">[ 動詞 ]</div>
+          <div class="example">We need to adapt to the new environment.</div>
+          <div class="word-root" id="rootDisplay"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 控制按鈕 -->
+    <div class="controls">
+      <button id="prevBtn">← 上一個</button>
+      <div class="counter">1 / 10</div>
+      <button id="nextBtn">下一個 →</button>
+    </div>
+
+    <!-- 提示 -->
+    <div style="text-align: center; color: white; font-size: 0.95em; opacity: 0.8;">
+      💡 點擊卡片查看答案
+    </div>
+  </div>
+
+  <!-- 載入資料和腳本 -->
+  <script src="js/data.js"></script>
+  <script src="js/wordroot.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>
