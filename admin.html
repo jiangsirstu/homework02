@@ -4,11 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>單字管理 - 英文單字卡</title>
+  <meta name="google-signin-client_id" content="YOUR_CLIENT_ID_HERE">
+  <script src="https://apis.google.com/js/platform.js" async defer></script>
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
-  <div class="container">
-    <a href="index.html" class="back-link">← 返回學習</a>
+  <!-- 登入檢查載入器 -->
+  <div id="authLoader" style="display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #4285f4 0%, #34a853 100%); color: white; font-size: 1.2em;">
+    🔐 正在檢查權限...
+  </div>
+
+  <!-- 主要內容 (預設隱藏) -->
+  <div id="mainContent" style="display: none;">
+    <div class="container">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <a href="index.html" class="back-link">← 返回學習</a>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span id="userInfo" style="color: #4285f4; font-weight: bold;"></span>
+          <button id="logoutBtn" style="background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">登出</button>
+        </div>
+      </div>
 
     <div class="header">
       <h1>📝 單字管理</h1>
@@ -99,6 +114,37 @@
         updateWordCount();
         return result;
       };
+    });
+  </script>
+  <script src="js/google-auth.js"></script>
+  <script>
+    // Google 認證檢查邏輯
+    document.addEventListener('DOMContentLoaded', async function() {
+      try {
+        await googleAuthManager.init();
+
+        if (googleAuthManager.checkLoginStatus()) {
+          // 登入成功，顯示主要內容
+          document.getElementById('authLoader').style.display = 'none';
+          document.getElementById('mainContent').style.display = 'block';
+
+          // 更新用戶資訊
+          const userInfo = googleAuthManager.userInfo;
+          document.getElementById('userInfo').textContent = `👤 ${userInfo.name} (${userInfo.email})`;
+
+          // 設定登出按鈕
+          document.getElementById('logoutBtn').addEventListener('click', async function() {
+            await googleAuthManager.signOut();
+            window.location.href = 'google-login.html';
+          });
+        } else {
+          // 未登入，跳轉到登入頁面
+          window.location.href = 'google-login.html';
+        }
+      } catch (error) {
+        console.error('認證檢查失敗:', error);
+        document.getElementById('authLoader').innerHTML = '❌ 認證系統載入失敗<br><a href="google-login.html" style="color: white;">返回登入頁面</a>';
+      }
     });
   </script>
   <script src="js/admin.js"></script>
