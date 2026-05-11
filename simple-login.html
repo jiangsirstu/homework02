@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理員登入 - 英文單字卡</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .login-container {
+      background: white;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+    }
+
+    .login-container h1 {
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 2em;
+    }
+
+    .login-container p {
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #333;
+      font-weight: bold;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1em;
+      box-sizing: border-box;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 8px rgba(102, 126, 234, 0.3);
+    }
+
+    .login-btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 8px;
+      font-size: 1.1em;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.3s ease;
+      margin-bottom: 20px;
+    }
+
+    .login-btn:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(102, 126, 234, 0.3);
+    }
+
+    .login-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .back-link {
+      display: inline-block;
+      color: #667eea;
+      text-decoration: none;
+      font-weight: bold;
+      transition: color 0.3s ease;
+    }
+
+    .back-link:hover {
+      color: #5568d3;
+    }
+
+    .error-message {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid #f5c6cb;
+      display: none;
+    }
+
+    .success-message {
+      background: #d4edda;
+      color: #155724;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid #c3e6cb;
+      display: none;
+    }
+
+    .loading {
+      display: none;
+      color: #667eea;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .info-box {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border-left: 4px solid #667eea;
+    }
+
+    .info-box h3 {
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+
+    .info-box ul {
+      text-align: left;
+      color: #666;
+      line-height: 1.6;
+    }
+
+    .info-box li {
+      margin-bottom: 5px;
+    }
+
+    .settings-toggle {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+
+    .settings-toggle button {
+      background: #6c757d;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+
+    .settings-toggle button:hover {
+      background: #5a6268;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h1>🔐 管理員登入</h1>
+    <p>請輸入管理員密碼進入系統</p>
+
+    <div id="errorMessage" class="error-message"></div>
+    <div id="successMessage" class="success-message"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="password">管理員密碼</label>
+        <input
+          type="password"
+          id="password"
+          placeholder="輸入管理員密碼"
+          required
+          autocomplete="current-password"
+        >
+      </div>
+
+      <button type="submit" class="login-btn" id="loginBtn">登入</button>
+    </form>
+
+    <div class="loading" id="loading">正在驗證...</div>
+
+    <div class="info-box">
+      <h3>📋 登入資訊</h3>
+      <ul>
+        <li>登入狀態將保留 60 分鐘</li>
+        <li>忘記密碼請聯繫系統管理員</li>
+        <li>密碼區分大小寫</li>
+      </ul>
+    </div>
+
+    <br>
+    <a href="index.html" class="back-link">← 返回學習頁面</a>
+
+    <div class="settings-toggle">
+      <button onclick="toggleSettings()">⚙️ 設定</button>
+    </div>
+
+    <!-- 隱藏的設定面板 (開發者用) -->
+    <div id="settingsPanel" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+      <h4>開發者設定</h4>
+      <div class="form-group">
+        <label for="newPassword">新密碼</label>
+        <input type="password" id="newPassword" placeholder="設定新密碼">
+      </div>
+      <button onclick="updatePassword()" style="background: #28a745; margin-bottom: 10px;">更新密碼</button>
+      <br>
+      <button onclick="disableAuth()" style="background: #dc3545;">停用登入檢查</button>
+    </div>
+  </div>
+
+  <!-- 載入認證腳本 -->
+  <script src="js/simple-auth.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const loginForm = document.getElementById('loginForm');
+      const loginBtn = document.getElementById('loginBtn');
+      const loading = document.getElementById('loading');
+      const errorMessage = document.getElementById('errorMessage');
+      const successMessage = document.getElementById('successMessage');
+
+      // 檢查是否已登入
+      if (simpleAuth.checkLoginStatus() && simpleAuth.hasPermission()) {
+        // 已登入，直接跳轉到管理頁面
+        window.location.href = 'admin.html';
+        return;
+      }
+
+      // 處理登入表單
+      loginForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const password = document.getElementById('password').value.trim();
+
+        if (!password) {
+          showError('請輸入密碼');
+          return;
+        }
+
+        // 顯示載入狀態
+        loginBtn.disabled = true;
+        loginBtn.textContent = '驗證中...';
+        loading.classList.add('show');
+        hideMessages();
+
+        try {
+          // 嘗試登入
+          const result = simpleAuth.login(password);
+
+          if (result.success) {
+            showSuccess('登入成功，正在跳轉...');
+            setTimeout(() => {
+              window.location.href = 'admin.html';
+            }, 1000);
+          } else {
+            showError(result.error || '登入失敗');
+            loginBtn.disabled = false;
+            loginBtn.textContent = '登入';
+            loading.classList.remove('show');
+          }
+        } catch (error) {
+          console.error('登入錯誤:', error);
+          showError('登入過程中發生錯誤');
+          loginBtn.disabled = false;
+          loginBtn.textContent = '登入';
+          loading.classList.remove('show');
+        }
+      });
+
+      function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.style.display = 'block';
+        successMessage.style.display = 'none';
+      }
+
+      function showSuccess(message) {
+        successMessage.textContent = message;
+        successMessage.style.display = 'block';
+        errorMessage.style.display = 'none';
+      }
+
+      function hideMessages() {
+        errorMessage.style.display = 'none';
+        successMessage.style.display = 'none';
+      }
+    });
+
+    // 開發者設定功能
+    function toggleSettings() {
+      const panel = document.getElementById('settingsPanel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function updatePassword() {
+      const newPassword = document.getElementById('newPassword').value.trim();
+      if (!newPassword) {
+        alert('請輸入新密碼');
+        return;
+      }
+
+      if (confirm(`確定要將密碼改為 "${newPassword}" 嗎？`)) {
+        // 在實際應用中，這裡應該通過安全的 API 更新密碼
+        // 現在只是臨時修改全域變數
+        SIMPLE_AUTH_CONFIG.adminPassword = newPassword;
+        alert('密碼已更新！請重新整理頁面使設定生效。');
+        document.getElementById('newPassword').value = '';
+      }
+    }
+
+    function disableAuth() {
+      if (confirm('確定要停用登入檢查嗎？這將使任何人都能進入管理頁面。')) {
+        SIMPLE_AUTH_CONFIG.enabled = false;
+        alert('登入檢查已停用！請重新整理頁面使設定生效。');
+      }
+    }
+  </script>
+</body>
+</html>

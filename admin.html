@@ -7,12 +7,25 @@
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
-  <div class="container">
-    <a href="index.html" class="back-link">← 返回學習</a>
+  <!-- 登入檢查載入器 -->
+  <div id="authLoader" style="display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-size: 1.2em;">
+    🔐 正在檢查權限...
+  </div>
 
-    <div class="header">
-      <h1>📝 單字管理</h1>
-    </div>
+  <!-- 主要內容 (預設隱藏) -->
+  <div id="mainContent" style="display: none;">
+    <div class="container">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <a href="index.html" class="back-link">← 返回學習</a>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span id="userInfo" style="color: #667eea; font-weight: bold;"></span>
+          <button id="logoutBtn" style="background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">登出</button>
+        </div>
+      </div>
+
+      <div class="header">
+        <h1>📝 單字管理</h1>
+      </div>
 
     <!-- 添加新單字表單 -->
     <div class="form-section">
@@ -71,35 +84,75 @@
     </div>
   </div>
 
-  <!-- 載入資料和腳本 -->
+  <!-- 載入認證和資料腳本 -->
+  <script src="js/simple-auth.js"></script>
   <script src="js/data.js"></script>
   <script src="js/wordroot.js"></script>
   <script>
-    // 更新單字計數
-    document.addEventListener('DOMContentLoaded', function() {
-      const updateWordCount = () => {
-        const count = loadVocabulary().length;
-        document.getElementById('wordCount').textContent = count;
-      };
-      updateWordCount();
-      
-      // 每次操作後更新計數
-      const originalDeleteVocabulary = window.deleteVocabulary;
-      window.deleteVocabulary = function(id) {
-        const result = originalDeleteVocabulary(id);
-        if (result) {
-          updateWordCount();
+    // 登入檢查
+    document.addEventListener('DOMContentLoaded', async function() {
+      const authLoader = document.getElementById('authLoader');
+      const mainContent = document.getElementById('mainContent');
+
+      try {
+        // 檢查登入狀態
+        const isLoggedIn = simpleAuth.checkLoginStatus();
+
+        if (!isLoggedIn) {
+          // 未登入，跳轉到登入頁面
+          window.location.href = 'simple-login.html';
+          return;
         }
-        return result;
-      };
-      
-      const originalAddVocabulary = window.addVocabulary;
-      window.addVocabulary = function(word) {
-        const result = originalAddVocabulary(word);
-        updateWordCount();
-        return result;
-      };
+
+        // 登入且有權限，顯示主要內容
+        authLoader.style.display = 'none';
+        mainContent.style.display = 'block';
+
+        // 顯示用戶資訊
+        const userInfo = document.getElementById('userInfo');
+        userInfo.textContent = `歡迎，${simpleAuth.userName}`;
+
+        // 設定登出按鈕
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+          if (confirm('確定要登出嗎？')) {
+            simpleAuth.logout();
+            window.location.href = 'simple-login.html';
+          }
+        });
+
+        // 初始化管理功能
+        await initializeAdmin();
+
+      } catch (error) {
+        console.error('權限檢查失敗:', error);
+        alert('權限檢查失敗，請重新登入');
+        window.location.href = 'simple-login.html';
+      }
     });
+
+    // 初始化管理功能
+    async function initializeAdmin() {
+      // 檢查 API 連接
+      const isConnected = await checkAPIConnection();
+      if (!isConnected) {
+        showMessage('⚠️ 無法連接到資料庫 API，請檢查網路連接', 'error');
+      }
+
+      // 顯示已有的單字列表
+      await displayVocabularyList();
+
+      // 添加表單提交事件
+      document.getElementById('vocabularyForm').addEventListener('submit', handleFormSubmit);
+
+      // 添加重置按鈕事件
+      document.getElementById('resetBtn').addEventListener('click', function() {
+        document.getElementById('vocabularyForm').reset();
+        document.getElementById('wordRoot').value = '';
+      });
+
+      // 添加自動填入按鈕事件
+      document.getElementById('autoFillBtn').addEventListener('click', handleAutoFill);
+    }
   </script>
   <script src="js/admin.js"></script>
 </body>
