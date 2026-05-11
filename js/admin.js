@@ -1,17 +1,23 @@
 // 頁面加載時初始化
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
+  // 檢查 API 連接
+  const isConnected = await checkAPIConnection();
+  if (!isConnected) {
+    showMessage('⚠️ 無法連接到 Google Spreadsheet API，請檢查網路連接或 API URL 配置', 'error');
+  }
+
   // 顯示已有的單字列表
-  displayVocabularyList();
-  
+  await displayVocabularyList();
+
   // 添加表單提交事件
   document.getElementById('vocabularyForm').addEventListener('submit', handleFormSubmit);
-  
+
   // 添加重置按鈕事件
   document.getElementById('resetBtn').addEventListener('click', function() {
     document.getElementById('vocabularyForm').reset();
-    document.getElementById('root').value = '';
+    document.getElementById('wordRoot').value = '';
   });
-  
+
   // 添加自動填入按鈕事件
   document.getElementById('autoFillBtn').addEventListener('click', handleAutoFill);
 });
@@ -202,58 +208,37 @@ function extractSimpleExample(data) {
 // 處理自動填入
 async function handleAutoFill(e) {
   e.preventDefault();
-  
+
   const english = document.getElementById('english').value.trim();
-  
+
   if (!english) {
     showMessage('請先輸入英文單字', 'error');
     return;
   }
-  
+
   // 顯示加載指示器
   const loadingIndicator = document.getElementById('loadingIndicator');
   loadingIndicator.style.display = 'inline';
-  
+
   try {
-    // 並行調用多個 API
-    const [dictionaryData, translation] = await Promise.all([
-      fetchDictionaryData(english),
-      translateToChineseTraditional(english)
-    ]);
-    
+    // 調用翻譯 API 獲取中文翻譯
+    const translation = await translateToChineseTraditional(english);
+
     // 填入中文解釋
     if (translation) {
       document.getElementById('chinese').value = translation;
     } else {
       showMessage('⚠️ 無法自動翻譯，請手動輸入中文解釋', 'error');
     }
-    
-    // 填入詞性
-    if (dictionaryData) {
-      const partOfSpeech = extractPartOfSpeech(dictionaryData);
-      if (partOfSpeech) {
-        document.getElementById('partOfSpeech').value = partOfSpeech;
-      }
-      
-      // 填入例句
-      const example = extractSimpleExample(dictionaryData);
-      if (example) {
-        document.getElementById('example').value = example;
-      } else {
-        showMessage('⚠️ 無法自動提取例句，請手動輸入', 'error');
-      }
-    } else {
-      showMessage('⚠️ 無法從字典獲取詞性和例句，請手動輸入', 'error');
-    }
-    
+
     // 自動分析字根
     const rootAnalysis = analyzeWordRoot(english);
     if (rootAnalysis.breakdown) {
-      document.getElementById('root').value = rootAnalysis.breakdown;
+      document.getElementById('wordRoot').value = rootAnalysis.breakdown;
     }
-    
+
     showMessage('✓ 已自動填入！請檢查是否需要修改', 'success');
-    
+
   } catch (error) {
     console.error('Auto fill error:', error);
     showMessage('⚠️ 自動填入過程中出現錯誤，請手動輸入', 'error');
@@ -264,47 +249,60 @@ async function handleAutoFill(e) {
 }
 
 // 處理表單提交
-function handleFormSubmit(e) {
+async function handleFormSubmit(e) {
   e.preventDefault();
-  
+
   const english = document.getElementById('english').value.trim();
   const chinese = document.getElementById('chinese').value.trim();
-  const partOfSpeech = document.getElementById('partOfSpeech').value.trim();
-  const example = document.getElementById('example').value.trim();
-  
+  const wordRoot = document.getElementById('wordRoot').value.trim();
+
   // 驗證輸入
-  if (!english || !chinese || !partOfSpeech || !example) {
-    showMessage('請填寫所有必填欄位 (*)，可選欄位可留空', 'error');
+  if (!english || !chinese) {
+    showMessage('請填寫英文單字和中文翻譯', 'error');
     return;
   }
-  
-  // 檢查是否已經存在
-  const vocabularyData = loadVocabulary();
-  if (vocabularyData.some(v => v.english.toLowerCase() === english.toLowerCase())) {
-    showMessage('此單字已存在', 'error');
+
+  // 檢查 API 連接
+  const isConnected = await checkAPIConnection();
+  if (!isConnected) {
+    showMessage('⚠️ 無法連接到 Google Spreadsheet API，無法添加單字', 'error');
     return;
   }
-  
-  // 添加新單字
-  const newWord = {
-    english: english,
-    chinese: chinese,
-    partOfSpeech: partOfSpeech,
-    example: example,
-    root: document.getElementById('root').value.trim() || ''
-  };
-  
-  addVocabulary(newWord);
-  
-  // 清空表單
-  document.getElementById('vocabularyForm').reset();
-  document.getElementById('root').value = '';
-  
-  // 顯示成功訊息
-  showMessage('✓ 單字添加成功！', 'success');
-  
-  // 刷新列表
-  displayVocabularyList();
+
+  // 顯示加載狀態
+  const submitBtn = document.querySelector('#vocabularyForm button[type="submit"]');
+  const originalText = submitBtn.textContent;
+  submitBtn.textContent = '添加中...';
+  submitBtn.disabled = true;
+
+  try {
+    // 添加新單字到 Google Spreadsheet
+    const newWord = {
+      english: english,
+      chinese: chinese,
+      wordRoot: wordRoot
+    };
+
+    await addVocabulary(newWord);
+
+    // 清空表單
+    document.getElementById('vocabularyForm').reset();
+    document.getElementById('wordRoot').value = '';
+
+    // 顯示成功訊息
+    showMessage('✓ 單字添加成功！', 'success');
+
+    // 刷新列表
+    await displayVocabularyList();
+
+  } catch (error) {
+    console.error('添加單字失敗:', error);
+    showMessage('⚠️ 添加單字失敗：' + error.message, 'error');
+  } finally {
+    // 恢復按鈕狀態
+    submitBtn.textContent = originalText;
+    submitBtn.disabled = false;
+  }
 }
 
 // 顯示訊息
@@ -320,41 +318,54 @@ function showMessage(message, type) {
 }
 
 // 顯示單字列表
-function displayVocabularyList() {
-  const vocabularyData = loadVocabulary();
-  const listContainer = document.getElementById('vocabularyListContainer');
-  
-  if (vocabularyData.length === 0) {
-    listContainer.innerHTML = '<div class="empty-message">尚未添加任何單字</div>';
-    return;
-  }
-  
-  let html = '';
-  vocabularyData.forEach(word => {
-    const rootDisplay = word.root ? `<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #ddd;"><strong>字根分析：</strong> ${word.root}</div>` : '';
-    
-    html += `
-      <div class="vocabulary-item">
-        <div class="english">${word.english}</div>
-        <div class="chinese">${word.chinese}</div>
-        <span class="part-of-speech">[ ${word.partOfSpeech} ]</span>
-        <div class="example">${word.example}</div>
-        ${rootDisplay}
-        <div class="vocab-actions">
-          <button class="delete-btn" onclick="deleteWord(${word.id})">🗑️ 刪除</button>
+async function displayVocabularyList() {
+  try {
+    const vocabularyData = await loadVocabulary();
+    const listContainer = document.getElementById('vocabularyListContainer');
+
+    if (vocabularyData.length === 0) {
+      listContainer.innerHTML = '<div class="empty-message">尚未添加任何單字</div>';
+      return;
+    }
+
+    let html = '';
+    vocabularyData.forEach(word => {
+      const rootDisplay = word.wordRoot ? `<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #ddd;"><strong>字根分析：</strong> ${word.wordRoot}</div>` : '';
+
+      html += `
+        <div class="vocabulary-item">
+          <div class="english">${word.english}</div>
+          <div class="chinese">${word.chinese}</div>
+          ${rootDisplay}
+          <div class="vocab-actions">
+            <button class="delete-btn" onclick="deleteWord(${word.id})">🗑️ 刪除</button>
+          </div>
         </div>
-      </div>
-    `;
-  });
-  
-  listContainer.innerHTML = html;
+      `;
+    });
+
+    listContainer.innerHTML = html;
+
+    // 更新單字計數
+    document.getElementById('wordCount').textContent = vocabularyData.length;
+
+  } catch (error) {
+    console.error('載入單字列表失敗:', error);
+    document.getElementById('vocabularyListContainer').innerHTML =
+      '<div class="empty-message">載入失敗，請檢查網路連接</div>';
+  }
 }
 
 // 刪除單字
-function deleteWord(id) {
+async function deleteWord(id) {
   if (confirm('確定要刪除此單字嗎？')) {
-    deleteVocabulary(id);
-    showMessage('✓ 單字已刪除', 'success');
-    displayVocabularyList();
+    try {
+      await deleteVocabulary(id);
+      showMessage('✓ 單字已刪除', 'success');
+      await displayVocabularyList();
+    } catch (error) {
+      console.error('刪除單字失敗:', error);
+      showMessage('⚠️ 刪除失敗：' + error.message, 'error');
+    }
   }
 }

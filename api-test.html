@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 測試工具 - 英文單字卡</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .success { border-left: 4px solid #28a745; }
+        .error { border-left: 4px solid #dc3545; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Google Apps Script API 測試工具</h1>
+
+    <div class="test-section">
+        <h2>1. 配置 API URL</h2>
+        <input type="text" id="apiUrl" placeholder="輸入您的 Google Apps Script URL" style="width: 100%;">
+        <small>格式：https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec</small>
+    </div>
+
+    <div class="test-section">
+        <h2>2. 測試獲取單字</h2>
+        <button onclick="testGetVocabulary()">測試獲取所有單字</button>
+        <div id="getResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. 測試添加單字</h2>
+        <input type="text" id="testEnglish" placeholder="英文單字 (例如: test)">
+        <input type="text" id="testChinese" placeholder="中文翻譯 (例如: 測試)">
+        <input type="text" id="testWordRoot" placeholder="字根分析 (例如: test-root)">
+        <button onclick="testAddVocabulary()">測試添加單字</button>
+        <div id="addResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. 測試刪除單字</h2>
+        <input type="number" id="deleteId" placeholder="單字 ID (從測試結果中獲取)">
+        <button onclick="testDeleteVocabulary()">測試刪除單字</button>
+        <div id="deleteResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>5. 快速設置檢查</h2>
+        <button onclick="runFullTest()">執行完整測試</button>
+        <div id="fullTestResult" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        function getApiUrl() {
+            return document.getElementById('apiUrl').value.trim();
+        }
+
+        function showResult(elementId, content, isSuccess = true) {
+            const element = document.getElementById(elementId);
+            element.textContent = content;
+            element.className = `result ${isSuccess ? 'success' : 'error'}`;
+            element.style.display = 'block';
+        }
+
+        async function testGetVocabulary() {
+            const apiUrl = getApiUrl();
+            if (!apiUrl) {
+                showResult('getResult', '請先輸入 API URL', false);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${apiUrl}?action=getVocabulary`);
+                const result = await response.json();
+
+                if (result.success) {
+                    showResult('getResult', `✅ 成功獲取 ${result.data.length} 個單字\n\n${JSON.stringify(result.data, null, 2)}`);
+                } else {
+                    showResult('getResult', `❌ 獲取失敗: ${result.error}`, false);
+                }
+            } catch (error) {
+                showResult('getResult', `❌ 網路錯誤: ${error.message}`, false);
+            }
+        }
+
+        async function testAddVocabulary() {
+            const apiUrl = getApiUrl();
+            const english = document.getElementById('testEnglish').value.trim();
+            const chinese = document.getElementById('testChinese').value.trim();
+            const wordRoot = document.getElementById('testWordRoot').value.trim();
+
+            if (!apiUrl) {
+                showResult('addResult', '請先輸入 API URL', false);
+                return;
+            }
+
+            if (!english || !chinese) {
+                showResult('addResult', '請輸入英文單字和中文翻譯', false);
+                return;
+            }
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'addVocabulary',
+                        english: english,
+                        chinese: chinese,
+                        wordRoot: wordRoot
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showResult('addResult', `✅ 單字添加成功\n\n請重新執行"測試獲取單字"來確認`);
+                } else {
+                    showResult('addResult', `❌ 添加失敗: ${result.error}`, false);
+                }
+            } catch (error) {
+                showResult('addResult', `❌ 網路錯誤: ${error.message}`, false);
+            }
+        }
+
+        async function testDeleteVocabulary() {
+            const apiUrl = getApiUrl();
+            const id = document.getElementById('deleteId').value.trim();
+
+            if (!apiUrl) {
+                showResult('deleteResult', '請先輸入 API URL', false);
+                return;
+            }
+
+            if (!id) {
+                showResult('deleteResult', '請輸入要刪除的單字 ID', false);
+                return;
+            }
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'deleteVocabulary',
+                        id: id
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showResult('deleteResult', `✅ 單字刪除成功\n\n請重新執行"測試獲取單字"來確認`);
+                } else {
+                    showResult('deleteResult', `❌ 刪除失敗: ${result.error}`, false);
+                }
+            } catch (error) {
+                showResult('deleteResult', `❌ 網路錯誤: ${error.message}`, false);
+            }
+        }
+
+        async function runFullTest() {
+            const apiUrl = getApiUrl();
+            if (!apiUrl) {
+                showResult('fullTestResult', '請先輸入 API URL', false);
+                return;
+            }
+
+            let results = [];
+
+            // 測試 1: 獲取單字
+            try {
+                const response = await fetch(`${apiUrl}?action=getVocabulary`);
+                const result = await response.json();
+                results.push(`✅ 獲取單字: ${result.success ? '成功' : '失敗 - ' + result.error}`);
+            } catch (error) {
+                results.push(`❌ 獲取單字: 網路錯誤 - ${error.message}`);
+            }
+
+            // 測試 2: 添加測試單字
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'addVocabulary',
+                        english: 'test_word_' + Date.now(),
+                        chinese: '測試單字',
+                        wordRoot: 'test-root'
+                    })
+                });
+                const result = await response.json();
+                results.push(`✅ 添加單字: ${result.success ? '成功' : '失敗 - ' + result.error}`);
+            } catch (error) {
+                results.push(`❌ 添加單字: 網路錯誤 - ${error.message}`);
+            }
+
+            showResult('fullTestResult', results.join('\n'));
+        }
+
+        // 從 URL 參數自動填入 API URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const apiUrlParam = urlParams.get('api');
+        if (apiUrlParam) {
+            document.getElementById('apiUrl').value = apiUrlParam;
+        }
+    </script>
+</body>
+</html>

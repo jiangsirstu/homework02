@@ -91,31 +91,14 @@ body {
   margin-bottom: 20px;
 }
 
-.card-back .part-of-speech {
-  font-size: 0.9em;
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 20px;
-  background: rgba(0, 0, 0, 0.2);
-  padding: 5px 15px;
-  border-radius: 20px;
-  display: inline-block;
-}
-
-.card-back .example {
-  font-size: 0.85em;
-  color: rgba(255, 255, 255, 0.9);
-  font-style: italic;
-  line-height: 1.5;
-  margin-top: 15px;
-}
-
 .word-root {
-  font-size: 0.8em;
-  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9em;
+  color: rgba(255, 255, 255, 0.9);
   margin-top: 15px;
   padding-top: 15px;
   border-top: 1px solid rgba(255, 255, 255, 0.3);
   line-height: 1.4;
+  text-align: center;
 }
 
 .controls {
